@@ -441,7 +441,7 @@ and its SHA, and check it against the release with
   secret-shaped literals (test fixtures build them at run time).
 
 **Reporting a vulnerability.** This section is the security policy (there is no
-`SECURITY.md`). Email **8107687+lemmstack@users.noreply.github.com** with the affected version, the host, steps to
+`SECURITY.md`). Use GitHub private vulnerability reporting (Security tab → Report a vulnerability) with the affected version, the host, steps to
 reproduce and the impact. Please do not open a public issue for a vulnerability; allow time
 for a fix and a coordinated disclosure.
 
