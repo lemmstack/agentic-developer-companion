@@ -701,3 +701,14 @@ test('markers.classifyPath: every LOCKFILE_MANAGERS name is a lockfile (never ge
     assert.equal(markers.isTestFile(f, { projects: [{ root: '.', test_globs: ['none/**'] }] }), isTest, f);
   }
 });
+
+test('literal star patterns match without backtracking across repeated wildcards', () => {
+  assert.equal(core.matchLiteralStar('abc', 'abc'), true);
+  assert.equal(core.matchLiteralStar('abc', 'a*c'), true);
+  assert.equal(core.matchLiteralStar('abc', 'a**b**c'), true);
+  assert.equal(core.matchLiteralStar('a[]?b', 'a[]?*'), true);
+  assert.equal(core.matchLiteralStar('ab', 'ab*b'), false);
+  assert.equal(core.matchLiteralStar('a\nb', 'a*b'), false);
+  assert.equal(core.matchLiteralStar('a'.repeat(20000) + 'z', '*a'.repeat(70) + 'q'), false);
+  assert.equal(core.matchLiteralStar('', '*'), true);
+});

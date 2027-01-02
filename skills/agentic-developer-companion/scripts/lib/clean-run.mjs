@@ -9,7 +9,7 @@ import {
   EXIT, usageError, defineCommand, readJson, readText, writeFileAtomic, writeJsonAtomic, ensureDir, sha256,
   nowIso, toPosix, relPosix, displayPath, quoteArg, tmpRoot, tmpPath, which, IS_WINDOWS, run, truncate, runId, log,
   numberOption, spawnCapture, onInterrupt, firstLine, toArray, uniq, makeCheck as checkWithDefaults, isWithin,
-  listDir, statOrNull, readFilePart, tryJson, subPath, joinRel,
+  listDir, statOrNull, readFilePart, tryJson, subPath, joinRel, matchLiteralStar,
 } from './core.mjs';
 import { worktreeAdd, worktreeRemove, diffNameStatus, emptyTree, readBlobs, gitTry } from './git.mjs';
 import { prepareTarget, ledgerFiles } from './state.mjs';
@@ -580,9 +580,8 @@ export function selectionArgs(runner, { files = [], names = [] }, dir) {
 function reportFiles(report) {
   if (!report || report.stdout) return [];
   if (report.path) return fs.existsSync(report.path) ? [report.path] : [];
-  const re = new RegExp(`^${String(report.glob || '*').split('*').map(esc).join('.*')}$`);
   return toArray(report.dirs || report.dir)
-    .flatMap((d) => listDir(d).filter((f) => re.test(f)).sort().map((f) => path.join(d, f)));
+    .flatMap((d) => listDir(d).filter((f) => matchLiteralStar(f, report.glob || '*')).sort().map((f) => path.join(d, f)));
 }
 
 /** Parse what a run produced: the report (files merged), else the runner's summary lines. */
