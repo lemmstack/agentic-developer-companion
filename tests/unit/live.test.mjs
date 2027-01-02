@@ -542,15 +542,21 @@ test('regression: budget show reports the caps an agent run gets; prune keeps th
 
 test('human output for terminals: live run, budget show and doctor render without JSON', async () => {
   const { dir } = liveRepo([P('readonly/health')]);
-  const run = await live.liveRunCommand(['--no-ledger', '--cwd', dir]);
-  assert.match(run.human, /pass\s+readonly\/health/);
-  assert.match(run.human, /remaining 2499 credits/);
-  const show = await live.budgetCommand(['show', '--cwd', dir]);
-  assert.match(show.human, /caps: 2500 per session, 2500 per day/);
-  const doc = await doctor.doctorCommand(['--no-discovery', '--no-probes', '--cwd', dir]);
-  assert.match(doc.human, /agentic-developer-companion .* doctor/);
-  assert.match(doc.human, /ADC_LIVE_TOKEN set \(source: \.adc\/\.env\.live\)/);
-  assert.ok(!doc.human.includes('tok-test-value-1234'));
+  // Exercise the real terminal CLI in an isolated non-CI environment: its fake probe
+  // reads a fixture token, never a CI/provider secret or external endpoint.
+  const human = (args) => spawnSync(process.execPath, [ADC, ...args, '--cwd', dir],
+    { encoding: 'utf8', env: baseEnv(), timeout: 60_000 });
+  const run = human(['live', 'run', '--no-ledger']);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /pass\s+readonly\/health/);
+  assert.match(run.stdout, /remaining 2499 credits/);
+  const show = human(['budget', 'show']);
+  assert.equal(show.status, 0, show.stderr);
+  assert.match(show.stdout, /caps: 2500 per session, 2500 per day/);
+  const doc = human(['doctor', '--no-discovery', '--no-probes']);
+  assert.match(doc.stdout, /agentic-developer-companion .* doctor/);
+  assert.match(doc.stdout, /ADC_LIVE_TOKEN set \(source: \.adc\/\.env\.live\)/);
+  assert.ok(!doc.stdout.includes('tok-test-value-1234'));
 });
 
 // ---------------------------------------------------------------------------

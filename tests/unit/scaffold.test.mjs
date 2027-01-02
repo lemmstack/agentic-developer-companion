@@ -7,6 +7,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -527,7 +528,11 @@ describe('e2e-cli', () => {
     validateAll(dir, res);
     assert.match(read(dir, 'tests/cli_e2e.rs'), /CARGO_BIN_EXE_rstool/);
     if (!tool('cargo')) return t.skip('cargo not installed');
-    const r = spawnSync('cargo', ['test', '--offline', '--test', 'cli_e2e'], { cwd: dir, encoding: 'utf8', env: baseEnv({ CARGO_TARGET_DIR: path.join(TMP, 'cargo-target'), CARGO_TERM_COLOR: 'never' }), timeout: 140_000 });
+    // Preserve the installed rustup toolchain lookup even though baseEnv swaps HOME.
+    // Cargo's cache/config remains isolated; the std-only fixture uses --offline.
+    const env = baseEnv({ RUSTUP_HOME: process.env.RUSTUP_HOME || path.join(os.homedir(), '.rustup'),
+      CARGO_HOME: path.join(TMP, 'cargo-home'), CARGO_TARGET_DIR: path.join(TMP, 'cargo-target'), CARGO_TERM_COLOR: 'never' });
+    const r = spawnSync('cargo', ['test', '--offline', '--test', 'cli_e2e'], { cwd: dir, encoding: 'utf8', env, timeout: 140_000 });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /5 passed/);
   });
