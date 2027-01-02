@@ -536,6 +536,8 @@ export function keyPath(lines, idx) {
 
 /** Text of the enclosing XML element `tag` around line idx, or ''. */
 function enclosingBlock(lines, idx, tag) {
+  // The tag is a literal XML element name at the call sites.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const open = new RegExp(`<${tag}[\\s>]`);
   const close = `</${tag}>`;
   let start = -1;

@@ -599,6 +599,30 @@ export function listFiles(root, {
 // ---------------------------------------------------------------------------
 // Globs (minimal: **, *, ?, {a,b}, [abc]); matched against POSIX paths
 
+/** Literal-star matching without dynamically compiling a backtracking regexp.
+ * Matches the old anchored, non-dotall `literal1.*literal2` behavior, including
+ * the fact that stars do not consume line terminators.
+ */
+export function matchLiteralStar(value, pattern) {
+  const text = String(value);
+  const parts = String(pattern).split('*');
+  if (parts.length === 1) return text === parts[0];
+  const first = parts.shift();
+  const last = parts.pop();
+  if (!text.startsWith(first) || !text.endsWith(last)) return false;
+  const limit = text.length - last.length;
+  let pos = first.length;
+  if (pos > limit) return false;
+  const newline = /[\r\n\u2028\u2029]/;
+  for (const part of parts) {
+    if (!part) continue;
+    const at = text.indexOf(part, pos);
+    if (at < 0 || at + part.length > limit || newline.test(text.slice(pos, at))) return false;
+    pos = at + part.length;
+  }
+  return !newline.test(text.slice(pos, limit));
+}
+
 const globCache = new Map();
 /** RegExp for a glob. `anchored`: a glob without a slash matches at the root only (no basename match). */
 export function globToRegExp(glob, { anchored = false } = {}) {

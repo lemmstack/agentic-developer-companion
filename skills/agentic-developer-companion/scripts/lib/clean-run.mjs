@@ -9,7 +9,7 @@ import {
   EXIT, usageError, defineCommand, readJson, readText, writeFileAtomic, writeJsonAtomic, ensureDir, sha256,
   nowIso, toPosix, relPosix, displayPath, quoteArg, tmpRoot, tmpPath, which, IS_WINDOWS, run, truncate, runId, log,
   numberOption, spawnCapture, onInterrupt, firstLine, toArray, uniq, makeCheck as checkWithDefaults, isWithin,
-  listDir, statOrNull, readFilePart, tryJson, subPath, joinRel,
+  listDir, statOrNull, readFilePart, tryJson, subPath, joinRel, matchLiteralStar,
 } from './core.mjs';
 import { worktreeAdd, worktreeRemove, diffNameStatus, emptyTree, readBlobs, gitTry } from './git.mjs';
 import { prepareTarget, ledgerFiles } from './state.mjs';
@@ -156,7 +156,9 @@ export function resolveRunners(project, runnerOpt = null) {
   const pool = (real.length ? real : detected).filter((r) => r.cmd || catalog(r.name).cmd);
   const script = String((project && project.test_script) || '');
   const inScript = (r) => Boolean(script)
-    && new RegExp(`\\b${canon(r.name).replace('node-test', 'node')}\\b`).test(script);
+    // Runner names are escaped before matching the script.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+    && new RegExp(`\\b${RegExp.escape(canon(r.name).replace('node-test', 'node'))}\\b`).test(script);
   const eco = (r) => r.ecosystem || catalog(r.name).ecosystem || '';
   const unit = (r) => (r.kind || catalog(r.name).kind) !== 'e2e';
   const groups = [...new Set(pool.map(eco))].map((e) => pool.filter((r) => eco(r) === e))
@@ -578,9 +580,8 @@ export function selectionArgs(runner, { files = [], names = [] }, dir) {
 function reportFiles(report) {
   if (!report || report.stdout) return [];
   if (report.path) return fs.existsSync(report.path) ? [report.path] : [];
-  const re = new RegExp(`^${String(report.glob || '*').split('*').map(esc).join('.*')}$`);
   return toArray(report.dirs || report.dir)
-    .flatMap((d) => listDir(d).filter((f) => re.test(f)).sort().map((f) => path.join(d, f)));
+    .flatMap((d) => listDir(d).filter((f) => matchLiteralStar(f, report.glob || '*')).sort().map((f) => path.join(d, f)));
 }
 
 /** Parse what a run produced: the report (files merged), else the runner's summary lines. */

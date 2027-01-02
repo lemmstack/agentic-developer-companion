@@ -8,7 +8,7 @@ import path from 'node:path';
 import {
   EXIT, defineCommand, usageError, readText, readJson, writeJsonAtomic, sha256, nowIso, toPosix, matchGlob, which,
   skillVersion, generatedBy, truncate, listFiles, splitShell, uniq, isObj, isDir, statOrNull, cmp, isUnder as under,
-  subPath, normRel, relPosix, readFilePart, words,
+  subPath, normRel, relPosix, readFilePart, words, matchLiteralStar,
 } from './core.mjs';
 import { gitTry, repoRoot, baseRef, headSha, lsFiles } from './git.mjs';
 import { prepareStateDir, statePaths, STATE_DIR_NAME } from './state.mjs';
@@ -187,6 +187,8 @@ export function parseMakeTargets(text, { just = false } = {}) {
 const strings = (s) => [...String(s ?? '').matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => m[2]);
 // `key: [..]` or `key: '..'` in a JS/TS config file.
 function listOrOne(text, key) {
+  // The config key is a literal selected by the caller.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const m = new RegExp(`\\b${key}\\s*:\\s*(?:\\[([\\s\\S]*?)\\]|(['"\`])([^'"\`]+)\\2)`).exec(text || '');
   return m ? (m[1] != null ? strings(m[1]) : [m[3]]) : null;
 }
@@ -506,8 +508,7 @@ function analyzeScript(name, scripts, seen = new Set(), depth = 0) {
     else if (c.kind === 'other') out.unknown.push(c.bin);
     else if (c.kind === 'script' && scripts[c.name] == null) out.unknown.push(`script:${c.name}`);
     else if (c.kind === 'script' || c.kind === 'scripts') {
-      const glob = (p) => new RegExp(`^${p.split('*').map(RegExp.escape).join('.*')}$`);
-      const names = c.name ? [c.name] : Object.keys(scripts).filter((s) => c.patterns.some((p) => glob(p).test(s)));
+      const names = c.name ? [c.name] : Object.keys(scripts).filter((s) => c.patterns.some((p) => matchLiteralStar(s, p)));
       for (const nm of names) {
         const sub = analyzeScript(nm, scripts, seen, depth + 1);
         for (const key of Object.keys(out)) out[key].push(...sub[key]);

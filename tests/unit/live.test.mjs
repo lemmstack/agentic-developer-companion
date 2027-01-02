@@ -542,15 +542,28 @@ test('regression: budget show reports the caps an agent run gets; prune keeps th
 
 test('human output for terminals: live run, budget show and doctor render without JSON', async () => {
   const { dir } = liveRepo([P('readonly/health')]);
-  const run = await live.liveRunCommand(['--no-ledger', '--cwd', dir]);
-  assert.match(run.human, /pass\s+readonly\/health/);
-  assert.match(run.human, /remaining 2499 credits/);
-  const show = await live.budgetCommand(['show', '--cwd', dir]);
-  assert.match(show.human, /caps: 2500 per session, 2500 per day/);
-  const doc = await doctor.doctorCommand(['--no-discovery', '--no-probes', '--cwd', dir]);
-  assert.match(doc.human, /agentic-developer-companion .* doctor/);
-  assert.match(doc.human, /ADC_LIVE_TOKEN set \(source: \.adc\/\.env\.live\)/);
-  assert.ok(!doc.human.includes('tok-test-value-1234'));
+  // A piped CLI intentionally emits JSON. Exercise the human rendering handlers
+  // in an isolated subprocess instead, so CI markers cannot affect this test's
+  // fixture credentials or run class. The command still runs the local fake probe.
+  const script = `
+import * as live from ${JSON.stringify(new URL('../../skills/agentic-developer-companion/scripts/lib/live.mjs', import.meta.url).href)};
+import * as doctor from ${JSON.stringify(new URL('../../skills/agentic-developer-companion/scripts/lib/doctor.mjs', import.meta.url).href)};
+const dir = process.argv[1];
+const run = await live.liveRunCommand(['--no-ledger', '--cwd', dir]);
+const show = await live.budgetCommand(['show', '--cwd', dir]);
+const doc = await doctor.doctorCommand(['--no-discovery', '--no-probes', '--cwd', dir]);
+console.log(JSON.stringify({ run: run.human, show: show.human, doc: doc.human }));
+`;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, dir],
+    { encoding: 'utf8', env: baseEnv(), timeout: 60_000 });
+  assert.equal(child.status, 0, child.stderr);
+  const human = JSON.parse(child.stdout);
+  assert.match(human.run, /pass\s+readonly\/health/);
+  assert.match(human.run, /remaining 2499 credits/);
+  assert.match(human.show, /caps: 2500 per session, 2500 per day/);
+  assert.match(human.doc, /agentic-developer-companion .* doctor/);
+  assert.match(human.doc, /ADC_LIVE_TOKEN set \(source: \.adc\/\.env\.live\)/);
+  assert.ok(!human.doc.includes('tok-test-value-1234'));
 });
 
 // ---------------------------------------------------------------------------
