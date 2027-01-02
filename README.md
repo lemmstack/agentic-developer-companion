@@ -8,6 +8,8 @@ tooling (instructions, skills, agents, hooks, plugins, MCP configs) those agents
 [![Latest tag](https://img.shields.io/github/v/tag/lemmstack/agentic-developer-companion?sort=semver&label=latest%20tag)](https://github.com/lemmstack/agentic-developer-companion/tags)
 [![Agent Skills spec](https://img.shields.io/badge/Agent%20Skills-specification-6f42c1.svg)](https://agentskills.io/specification)
 
+[Proposed transition to Lemmstack Eval](docs/eval-migration.md) · The current skill and installation paths remain available.
+
 Version 0.1.0 (2026-10-25), the first public release. The skill lives in
 [`skills/agentic-developer-companion/`](skills/agentic-developer-companion/SKILL.md) and
 ships only runtime files (`SKILL.md`, `PREREQUISITES.md`, `references/`, `scripts/`,
