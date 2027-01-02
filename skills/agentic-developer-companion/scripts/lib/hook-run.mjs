@@ -199,6 +199,8 @@ function underState(rel, abs, st) {
  */
 function stateRemainder(token, st) {
   st.nameRes ??= [STATE_DIR_NAME, st.rel].filter(Boolean)
+    // State directory names are escaped before insertion.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     .map((n) => new RegExp(`(?:^|[/=:'"])${RegExp.escape(n)}(/.*)?$`, 'i'));
   const t = toPosix(token);
   for (const re of st.nameRes) {

@@ -157,6 +157,8 @@ let located = { text: null, line: null };
 const lineIn = (text, i) => (located.text === text ? located : (located = { text, line: lineLocator(text) })).line(i);
 /** Line of the first `"key"` in a JSON text, or null. */
 const keyLine = (text, key) => { const i = text.indexOf(`"${key}"`); return i < 0 ? null : lineIn(text, i); };
+// Only compiles a regex to validate syntax; never executes it against input.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const badRegex = (re) => { try { new RegExp(re); return null; } catch (err) { return err; } };
 const strs = (...xs) => xs.flat().filter((x) => typeof x === 'string');
 const own = (o, k) => isObj(o) && Object.hasOwn(o, k);
@@ -557,6 +559,8 @@ function skillStructure(fl, dir, body, offset) {
   const refFiles = refEntries.map((e) => path.join(refDir, e.name)).filter((f) => statOrNull(f)?.isFile());
   // A file named only in another reference: hosts follow links one level deep from SKILL.md.
   const linkedVia = (full, name) => {
+    // File name is escaped before interpolation.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const re = new RegExp(`(?:^|[\\s(\\[\`'"/])${RegExp.escape(name)}\\b`);
     const mentions = (t) => t.includes(`references/${name}`) || re.test(t);
     return refFiles.find((o) => o !== full && mentions(fl.run.read(o) || ''));

@@ -187,6 +187,8 @@ export function parseMakeTargets(text, { just = false } = {}) {
 const strings = (s) => [...String(s ?? '').matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => m[2]);
 // `key: [..]` or `key: '..'` in a JS/TS config file.
 function listOrOne(text, key) {
+  // The config key is a literal selected by the caller.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const m = new RegExp(`\\b${key}\\s*:\\s*(?:\\[([\\s\\S]*?)\\]|(['"\`])([^'"\`]+)\\2)`).exec(text || '');
   return m ? (m[1] != null ? strings(m[1]) : [m[3]]) : null;
 }

@@ -282,6 +282,8 @@ export function parseManifest(file, text) {
   }
   if (base === 'pom.xml') {
     for (const [, body] of text.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)) {
+      // The tag argument is restricted to literal Maven XML tag names at the call sites.
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
       const tag = (t) => new RegExp(`<${t}>\\s*([^<\\s]+)\\s*</${t}>`).exec(body)?.[1];
       const scope = tag('scope') || 'compile';
       if (tag('groupId') && tag('artifactId')) {

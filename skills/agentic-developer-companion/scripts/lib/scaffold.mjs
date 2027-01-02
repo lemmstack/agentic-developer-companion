@@ -741,6 +741,8 @@ function osMatrix(env) {
     return [...new Set(list)];
   }
   const text = ((env.det.ci && env.det.ci.files) || []).map((f) => readText(abs(env.root, f), '')).join('\n');
+  // Labels are fixed hosted-runner names declared immediately above.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const seen = Object.values(labels).filter((o) => new RegExp(`\\b${o.slice(0, -7)}-(?:latest|[\\d.]+)\\b`).test(text));
   return seen.length ? seen : ['ubuntu-latest'];
 }

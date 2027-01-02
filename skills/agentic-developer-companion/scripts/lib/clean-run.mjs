@@ -156,7 +156,9 @@ export function resolveRunners(project, runnerOpt = null) {
   const pool = (real.length ? real : detected).filter((r) => r.cmd || catalog(r.name).cmd);
   const script = String((project && project.test_script) || '');
   const inScript = (r) => Boolean(script)
-    && new RegExp(`\\b${canon(r.name).replace('node-test', 'node')}\\b`).test(script);
+    // Runner names are escaped before matching the script.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+    && new RegExp(`\\b${RegExp.escape(canon(r.name).replace('node-test', 'node'))}\\b`).test(script);
   const eco = (r) => r.ecosystem || catalog(r.name).ecosystem || '';
   const unit = (r) => (r.kind || catalog(r.name).kind) !== 'e2e';
   const groups = [...new Set(pool.map(eco))].map((e) => pool.filter((r) => eco(r) === e))

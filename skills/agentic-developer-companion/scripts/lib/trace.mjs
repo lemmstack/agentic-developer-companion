@@ -70,6 +70,8 @@ export function readSpecInput(ref, { cwd = process.cwd(), root = null } = {}) {
 // ---------------------------------------------------------------------------
 // Requirement extraction
 
+// Called only with fixed literals in the immediately following constant tables.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const anyWord = (list) => new RegExp(`\\b(${list.join('|')})\\b`, 'i');
 const EXCLUDED_SECTION = anyWord(['steps? to reproduce', 'reproduc\\w*', 'environment', 'versions?', 'logs?',
   'stack ?traces?', 'screenshots?', 'background', 'context', 'motivation', 'references?', 'links?', 'notes?',

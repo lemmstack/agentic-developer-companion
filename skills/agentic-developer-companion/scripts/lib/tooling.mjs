@@ -859,6 +859,8 @@ export function detectClaudeTrigger(lines, name) {
  * `skills/<name>/SKILL.md`; a `--share` transcript line that mentions a skill and the name.
  */
 export function detectCopilotTrigger(lines, transcript, name) {
+  // Skill name is escaped before insertion.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const pathRe = new RegExp(`skills[\\\\/]${RegExp.escape(name)}[\\\\/]SKILL\\.md`);
   let method = null;
   for (const ev of events(lines)) {
@@ -879,6 +881,8 @@ export function detectCopilotTrigger(lines, transcript, name) {
 
 /** Codex `exec --json`: reading the skill's SKILL.md (or running its scripts) is implicit invocation. */
 export function detectCodexTrigger(lines, name) {
+  // Skill name is escaped before insertion.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const re = new RegExp(`skills[\\\\/]${RegExp.escape(name)}[\\\\/](SKILL\\.md|scripts[\\\\/])`);
   const res = { triggered: false, method: null, error: null };
   for (const ev of events(lines)) {

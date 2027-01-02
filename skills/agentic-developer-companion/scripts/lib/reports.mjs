@@ -317,9 +317,13 @@ function parseJestJson(text, opts) {
       const body = (a.failureMessages || []).join('\n');
       if (st === 'failed') {
         const kind = classifyFailure({ element: 'failure', message: firstLine(body), body }, opts);
+        // Only a fixed-key object literal is assigned; data supplies values, not keys.
+        // nosemgrep: javascript.lang.security.insecure-object-assign.insecure-object-assign
         Object.assign(entry, { status: 'failed', failure_kind: kind, message: shortMessage(body) });
       } else if (['pending', 'skipped', 'todo', 'disabled'].includes(st)) entry.status = 'skipped';
       else if ((Number(a.invocations) || 1) > 1 || retries) {
+        // Only a fixed-key object literal is assigned; data supplies values, not keys.
+        // nosemgrep: javascript.lang.security.insecure-object-assign.insecure-object-assign
         Object.assign(entry, { status: 'flaky', attempts: Number(a.invocations) || retries + 1 });
       }
       tests.push(entry);
@@ -747,6 +751,8 @@ const sumAll = (text, re, keys) => {
 // passed = total minus the other outcomes (runners that print totals).
 const fromTotal = (total, o) => ({ ...o, total,
   passed: total - ['failed', 'errors', 'skipped', 'flaky'].reduce((a, k) => a + (o[k] || 0), 0) });
+// Outcome labels are fixed literals in the summary parsers.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const countLine = (k) => new RegExp(`^[ \\t]*(\\d+) ${k}[ \\t]*$`, 'gm');
 const PYTEST_RE = new RegExp(raw`^(?:=+ )?((?:\d+ (?:failed|passed|skipped|deselected|xfailed|xpassed|warnings?|errors?`
   + raw`|rerun|subtests? passed|subtests? failed)(?:, )?)+) in [\d.]+s(?: \([^)]*\))?(?: =+)?[ \t]*$`, 'gm');
@@ -835,6 +841,8 @@ const SUMMARY_DETECTORS = [
   }],
   ['node-test', (t) => {
     const get = (k) => {
+      // Outcome names are fixed literals at the call sites.
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
       const m = lastMatch(t, new RegExp(`^(?:ℹ|#) ${k} (\\d+)[ \\t]*$`, 'gm'));
       return m ? Number(m[1]) : null;
     };
@@ -849,6 +857,8 @@ const SUMMARY_DETECTORS = [
   }],
   ['playwright', (t) => {
     if (!/^[ \t]+\d+ (?:passed|failed) ?(?:\([\d.]+m?s\))?[ \t]*$/m.test(t)) return null;
+    // Outcome names are fixed literals at the call sites.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const g = (k) => int(lastMatch(t, new RegExp(`^[ \\t]+(\\d+) ${k}(?: \\([\\d.]+m?s\\))?[ \\t]*$`, 'gm')), 1);
     return { passed: g('passed'), failed: g('failed') + g('interrupted'), skipped: g('skipped') + g('did not run'),
       flaky: g('flaky') };
@@ -857,6 +867,8 @@ const SUMMARY_DETECTORS = [
     const ok = lastMatch(t, /^OK \((\d+) tests?, \d+ assertions?\)/gm);
     if (ok) return { passed: int(ok, 1), failed: 0, skipped: 0, total: int(ok, 1) };
     const m = lastMatch(t, /^Tests: (\d+), Assertions: \d+(.*)\.$/gm);
+    // Outcome names are fixed literals at the call sites.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const num = (k) => int(new RegExp(`${k}: (\\d+)`).exec(m ? m[2] : ''), 1);
     return m && fromTotal(int(m, 1), { failed: num('Failures'), errors: num('Errors'),
       skipped: num('Skipped') + num('Incomplete') });

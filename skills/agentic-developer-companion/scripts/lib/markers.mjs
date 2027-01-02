@@ -484,6 +484,8 @@ const SECRET_PATTERNS = catalog('secret', { severity: 'fail' }, [
   { severity: 'finding', generic: true }],
 ]);
 
+// Patterns are constructed in the fixed SECRET_PATTERNS table, not from input.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const SECRET_GLOBAL = SECRET_PATTERNS.map((p) => ({ ...p, g: new RegExp(p.re.source, `${p.re.flags}g`) }));
 const PLACEHOLDER = names(/x+|\*+|\.+|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|%\(?\w+\)?s?|changeme|change_me|replace_?me/i,
   /your[_-]?\w*|example\w*|dummy\w*|fake\w*|test\w*|sample\w*|placeholder\w*|redacted\w*|none|null|undefined|todo\w*/,
